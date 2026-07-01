@@ -3,15 +3,12 @@ using Microsoft.EntityFrameworkCore;
 // 1. ÁREA DE CONFIGURAÇÃO E EXECUÇÃO
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração de porta dinâmica para nuvem (Render)
 var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-// Configuração do banco de dados SQLite
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=tarefas.db"));
 
-// Habilitar CORS
 builder.Services.AddCors();
 
 var app = builder.Build();
@@ -19,7 +16,7 @@ var app = builder.Build();
 app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 
 // ==========================================
-// ENDPOINTS DA API (Rotas)
+// ENDPOINTS DA API
 // ==========================================
 
 // 1. Listar tarefas
@@ -28,16 +25,24 @@ app.MapGet("/api/tarefas/{userName}", async (string userName, AppDbContext db) =
     return Results.Ok(await db.Tarefas.Where(t => t.UserName == userName).ToListAsync());
 });
 
-// 2. Criar tarefa (Com bloqueio de 5 tarefas para contas gratuitas)
+// 2. Criar tarefa (Com bloqueio inteligente para utilizadores gratuitos)
 app.MapPost("/api/tarefas", async (Tarefa novaTarefa, AppDbContext db) =>
 {
-    var count = await db.Tarefas.CountAsync(t => t.UserName == novaTarefa.UserName);
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Username == novaTarefa.UserName);
     
-    if (count >= 5) 
+    // Se o utilizador não existir no banco, impede a criação
+    if (user == null) return Results.BadRequest("Utilizador não encontrado.");
+
+    // Se NÃO for Premium, aplica o limite de 5
+    if (!user.IsPremium)
     {
-        return Results.BadRequest("Limite de 5 tarefas atingido. Assine o plano Premium para ilimitado!");
+        var count = await db.Tarefas.CountAsync(t => t.UserName == novaTarefa.UserName);
+        if (count >= 5) 
+        {
+            return Results.BadRequest("Limite de 5 tarefas atingido. Assine o plano Premium para ilimitado!");
+        }
     }
-    
+
     db.Tarefas.Add(novaTarefa);
     await db.SaveChangesAsync();
     return Results.Created($"/api/tarefas/{novaTarefa.Id}", novaTarefa);
@@ -74,25 +79,32 @@ app.MapDelete("/api/tarefas/{id}", async (int id, AppDbContext db) =>
     return Results.NoContent();
 });
 
-// 6. Registo de utilizador
+// 6. Registo
 app.MapPost("/api/register", async (User user, AppDbContext db) =>
 {
     var existe = await db.Users.AnyAsync(u => u.Username == user.Username);
-    if (existe) return Results.BadRequest("Usuário já existe!");
-
+    if (existe) return Results.BadRequest("Utilizador já existe!");
     db.Users.Add(user);
     await db.SaveChangesAsync();
     return Results.Created($"/api/users/{user.Id}", user);
 });
 
-// 7. Login de utilizador
+// 7. Login
 app.MapPost("/api/login", async (User loginDto, AppDbContext db) =>
 {
     var user = await db.Users.FirstOrDefaultAsync(u => u.Username == loginDto.Username && u.Password == loginDto.Password);
-    
     if (user is null) return Results.Unauthorized();
-
     return Results.Ok(new { Message = "Login com sucesso!", IsPremium = user.IsPremium });
+});
+
+// 8. Cheat Code (Simular pagamento Premium)
+app.MapPost("/api/upgrade/{username}", async (string username, AppDbContext db) =>
+{
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username);
+    if (user == null) return Results.NotFound("Utilizador não encontrado.");
+    user.IsPremium = true;
+    await db.SaveChangesAsync();
+    return Results.Ok(new { message = "Conta atualizada para Premium com sucesso!" });
 });
 
 // Inicialização do banco de dados
