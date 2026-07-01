@@ -1,0 +1,38 @@
+/* assets/css/animations.css */
+
+/* Animação de entrada suave */
+@keyframes slideIn {
+    from { 
+        opacity: 0; 
+        transform: translateY(-20px) scale(0.95); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0) scale(1); 
+    }
+}
+
+/* Animação de exclusão */
+@keyframes slideOut {
+    to { 
+        opacity: 0; 
+        transform: translateX(-50px) scale(0.9); 
+    }
+}
+
+/* Classes utilitárias para o JavaScript */
+.task-animate-in {
+    animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.task-animate-out {
+    animation: slideOut 0.3s ease forwards;
+}
+
+/* Efeito ao arrastar a tarefa (Drag & Drop) */
+.dragging {
+    opacity: 0.5;
+    transform: scale(0.98);
+    box-shadow: 0 10px 20px rgba(0, 242, 254, 0.2);
+    border: 1px dashed var(--accent-neon);
+}

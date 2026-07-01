@@ -1,0 +1,35 @@
+/* assets/css/themes.css */
+/* O tema escuro já é o padrão no style.css. Aqui definimos o tema claro. */
+[data-theme="light"] {
+    --bg-color-1: #e0c3fc;
+    --bg-color-2: #8ec5fc;
+    --bg-color-3: #e0c3fc;
+    --glass-bg: rgba(255, 255, 255, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.4);
+    --text-main: #2d3436;
+    --text-muted: #636e72;
+}
+
+[data-theme="light"] .app-container {
+    box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+}
+
+[data-theme="light"] input[type="text"] {
+    background: rgba(255, 255, 255, 0.5);
+    color: var(--text-main);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+
+[data-theme="light"] input[type="text"]::placeholder {
+    color: rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="light"] li {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(255, 255, 255, 1);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+}
+
+[data-theme="light"] li.completed {
+    background: rgba(0, 0, 0, 0.05);
+}
