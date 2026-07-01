@@ -2,16 +2,15 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configurando a porta dinâmica para rodar na nuvem (Render/Cloud)
-// Isso garante que o servidor escute na porta que o ambiente Cloud definir
+// Configuração de porta dinâmica para compatibilidade com nuvem (Render)
 var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-// Configurando o banco de dados SQLite local
+// Configuração do banco de dados SQLite
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=tarefas.db"));
 
-// Habilitando CORS
+// Habilitar CORS para permitir que o seu app mobile aceda à API
 builder.Services.AddCors();
 
 var app = builder.Build();
@@ -29,9 +28,18 @@ app.MapGet("/api/tarefas/{userName}", async (string userName, AppDbContext db) =
     return Results.Ok(tarefas);
 });
 
-// 2. Criar tarefa
+// 2. Criar tarefa (Com bloqueio de 5 tarefas para contas gratuitas)
 app.MapPost("/api/tarefas", async (Tarefa novaTarefa, AppDbContext db) =>
 {
+    // Conta quantas tarefas o utilizador já possui
+    var count = await db.Tarefas.CountAsync(t => t.UserName == novaTarefa.UserName);
+
+    // Regra de negócio: Limite de 5 tarefas
+    if (count >= 5) 
+    {
+        return Results.BadRequest("Limite de 5 tarefas atingido. Assine o plano Premium para ilimitado!");
+    }
+
     db.Tarefas.Add(novaTarefa);
     await db.SaveChangesAsync();
     return Results.Created($"/api/tarefas/{novaTarefa.Id}", novaTarefa);
@@ -74,6 +82,7 @@ app.MapDelete("/api/tarefas/{id}", async (int id, AppDbContext db) =>
     return Results.NoContent();
 });
 
+// Inicialização do banco de dados
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
