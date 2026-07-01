@@ -2,6 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configurando a porta dinâmica para rodar na nuvem (Render/Cloud)
+// Isso garante que o servidor escute na porta que o ambiente Cloud definir
+var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 // Configurando o banco de dados SQLite local
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=tarefas.db"));
@@ -44,7 +49,7 @@ app.MapPut("/api/tarefas/{id}", async (int id, AppDbContext db) =>
     return Results.NoContent();
 });
 
-// 4. NOVO: Editar Texto e Categoria da tarefa
+// 4. Editar Texto e Categoria da tarefa
 app.MapPut("/api/tarefas/editar/{id}", async (int id, Tarefa tarefaAtualizada, AppDbContext db) =>
 {
     var tarefa = await db.Tarefas.FindAsync(id);
